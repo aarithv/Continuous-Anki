@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-12-10T05:07:23.525Z",
+        "reason": "Claude decided: arial is Anki's default card font, used as the in-card fallback so imported cards render as they do in Anki; UI chrome uses the system stack"
+      }
+    ]
+  }
+}

@@ -1,0 +1,2 @@
+flask>=3.0
+zstandard>=0.22   # needed for decks exported by Anki 2.1.50+ (collection.anki21b)

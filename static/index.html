@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Continuous Anki</title>
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='8' width='18' height='20' rx='3' fill='%231f6f5c' opacity='.45'/%3E%3Crect x='9' y='4' width='18' height='20' rx='3' fill='%231f6f5c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+  <script>
+    // Apply saved theme before first paint to avoid a flash.
+    try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <!-- ============================ Deck picker ============================ -->
+  <main id="view-decks" class="view" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="8" width="18" height="20" rx="3" opacity=".45"/><rect x="9" y="4" width="18" height="20" rx="3"/></svg>
+        <span>Continuous Anki</span>
+      </div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Theme"></button>
+    </header>
+
+    <section class="decks-wrap">
+      <div class="decks-head">
+        <h1>Decks</h1>
+        <button id="import-btn" class="btn btn-primary" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+          Import .apkg
+        </button>
+        <input id="file-input" type="file" accept=".apkg,.colpkg" multiple hidden>
+      </div>
+
+      <div id="import-status" class="import-status" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <span id="import-status-text">Importing…</span>
+        <div class="import-bar"><div id="import-bar-fill"></div></div>
+      </div>
+
+      <ul id="deck-list" class="deck-list"></ul>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <div class="empty-cards" aria-hidden="true"><span></span><span></span><span></span></div>
+        <h2>No decks yet</h2>
+        <p>Import an Anki <code>.apkg</code> file to start drilling. Templates, styling, images, audio and cloze deletions come along with it.</p>
+        <button class="btn btn-primary" type="button" data-action="import">Choose a file</button>
+        <p class="muted small">or drop one anywhere on this page</p>
+      </div>
+    </section>
+
+    <div id="drop-overlay" class="drop-overlay" hidden>
+      <div>Drop .apkg to import</div>
+    </div>
+  </main>
+
+  <!-- ============================ Practice ============================ -->
+  <main id="view-practice" class="view practice" hidden>
+    <header class="topbar">
+      <a class="icon-btn" href="#/" aria-label="Back to decks" title="Back to decks (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </a>
+      <div class="practice-title">
+        <div id="practice-deck-name" class="deck-name"></div>
+        <div id="practice-counter" class="counter" aria-live="polite"></div>
+      </div>
+      <div class="topbar-actions">
+        <button id="shuffle-btn" class="icon-btn toggle" type="button" aria-pressed="false" aria-label="Shuffle" title="Shuffle (S)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+        </button>
+        <button id="restart-btn" class="icon-btn" type="button" aria-label="Restart" title="Restart (R)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Theme"></button>
+      </div>
+    </header>
+
+    <div id="progress" class="progress" role="slider" tabindex="-1" aria-label="Position in deck" aria-valuemin="1">
+      <div id="progress-fill" class="progress-fill"></div>
+    </div>
+
+    <section class="stage" id="stage">
+      <div class="mode-bar">
+        <div class="segmented" role="group" aria-label="Which cards to practice">
+          <button class="mode-btn" type="button" data-mode="learn" aria-pressed="true" title="Cards you haven't gotten right yet">To learn <span class="mode-count"></span></button>
+          <button class="mode-btn" type="button" data-mode="missed" aria-pressed="false" title="Cards you got wrong last time">Missed <span class="mode-count"></span></button>
+          <button class="mode-btn" type="button" data-mode="all" aria-pressed="false" title="Every card in the deck">All <span class="mode-count"></span></button>
+        </div>
+        <div id="tally" class="tally" aria-label="This session" hidden>
+          <span class="tally-right" title="Got it this session"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="tally-right">0</span></span>
+          <span class="tally-wrong" title="Missed this session"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span id="tally-wrong">0</span></span>
+        </div>
+      </div>
+      <div class="card-shell" id="card-shell">
+        <div class="card3d" id="card3d">
+          <!-- card iframes are created per card by app.js (see setFaces) -->
+        </div>
+        <div id="end-screen" class="end-screen" hidden>
+          <div class="end-inner">
+            <div class="end-check" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            </div>
+            <h2 id="end-title">Session complete</h2>
+            <p id="end-text" class="muted"></p>
+            <div id="end-actions" class="end-actions"></div>
+          </div>
+        </div>
+      </div>
+      <div id="card-meta" class="card-meta"></div>
+    </section>
+
+    <footer class="controls">
+      <button id="prev-btn" class="btn btn-ghost nav-btn" type="button" aria-label="Previous card" title="Previous (←)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button id="flip-btn" class="btn btn-flip" type="button">
+        <span id="flip-label">Show answer</span>
+        <kbd>Space</kbd>
+      </button>
+      <div id="grade-btns" class="grade-btns" hidden>
+        <button id="grade-wrong" class="btn grade-btn grade-wrong" type="button" title="Missed (1)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          Missed <kbd>1</kbd>
+        </button>
+        <button id="grade-right" class="btn grade-btn grade-right" type="button" title="Got it (2)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          Got it <kbd>2</kbd>
+        </button>
+      </div>
+      <button id="next-btn" class="btn btn-ghost nav-btn" type="button" aria-label="Next card" title="Next (→)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </footer>
+    <p class="shortcuts muted small"><kbd>Space</kbd> flip <kbd>1</kbd> missed <kbd>2</kbd> got it <kbd>←</kbd><kbd>→</kbd> navigate <kbd>S</kbd> shuffle <kbd>R</kbd> restart <kbd>Esc</kbd> decks</p>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
